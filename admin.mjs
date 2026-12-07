@@ -22,6 +22,30 @@ async function encrypt(text, pw) {
   return b64u(Buffer.concat([salt, iv, ct]));
 }
 
+// Odpowiedzi porównujemy bez wielkości liter, polskich znaków i spacji (tak samo robi strona)
+const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ł/g, 'l').replace(/[^a-z0-9]/g, '');
+const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--',
+  n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..',
+  0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+
+// Przygotowuje treść do publikacji: usuwa komentarze, zamienia słowa Morse'a na kropki i kreski,
+// a każdy <template data-answer> szyfruje jego odpowiedzią (od najbardziej zagnieżdżonego).
+async function seal(html) {
+  html = html.replace(/<!--[\s\S]*?-->/g, '');
+  html = html.replace(/data-word="([^"]*)"/g, (_, w) => `data-morse="${[...norm(w)].map(c => MORSE[c] || '').join(' ')}"`);
+  const re = /<template\b([^>]*)>((?:(?!<template\b)[\s\S])*?)<\/template>/;
+  let m;
+  while ((m = re.exec(html))) {
+    const answer = norm((m[1].match(/data-answer="([^"]*)"/) || [])[1]);
+    if (!answer) throw new Error('Każdy <template> musi mieć niepustą odpowiedź w data-answer.');
+    const hint = (m[1].match(/data-hint="([^"]*)"/) || [])[1];
+    const c = await encrypt(m[2].trim(), answer);
+    const rep = `<div class="sealed" data-c="${c}"${hint ? ` data-hint="${hint}"` : ''}></div>`;
+    html = html.slice(0, m.index) + rep + html.slice(m.index + m[0].length);
+  }
+  return html.trim();
+}
+
 const readOr = async (f, d) => { try { return await fs.readFile(F(f), 'utf8'); } catch { return d; } };
 const loadCfg = async () => JSON.parse(await readOr('.admin.json', '{"hint":""}'));
 const git = (...a) => execFileSync('git', a, { cwd: DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -30,9 +54,7 @@ async function publish(html, pw, hint) {
   if (!pw || pw.length < 3) throw new Error('Hasło musi mieć co najmniej 3 znaki.');
   await fs.writeFile(F('tresc.html'), html);
   await fs.writeFile(F('.admin.json'), JSON.stringify({ hint }));
-  // Usuń komentarze HTML, żeby notatki dla siebie nie trafiły do listu
-  const clean = html.replace(/<!--[\s\S]*?-->/g, '').trim();
-  const d = await encrypt(clean, pw);
+  const d = await encrypt(await seal(html), pw);
   await fs.writeFile(F('data.js'), `window.WISHES = ${JSON.stringify({ d, h: hint || '' })};\n`);
   git('add', 'data.js', 'index.html');
   try { git('diff', '--cached', '--quiet'); return 'Brak zmian do opublikowania.'; } catch {}
