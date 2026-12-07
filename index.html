@@ -70,6 +70,37 @@
   #letter .signature span { font: italic 400 30px/1.4 "Cormorant Garamond", Georgia, serif; }
   #letter img { max-width: 100%; height: auto; display: block; margin: 40px 0; }
 
+  /* ---------- zagadki ---------- */
+  #letter .ps { margin-top: 72px; font-style: italic; color: var(--muted); }
+  #letter .chapter { margin-top: 96px; }
+  #letter .chapter h2 { font: 400 36px/1 "Cormorant Garamond", Georgia, serif; color: var(--accent); letter-spacing: .04em; margin: 0 0 22px; }
+  #letter .finale p { font: italic 300 clamp(28px, 6vw, 36px)/1.3 "Cormorant Garamond", Georgia, serif; }
+  .opened > * { animation: rise 1.2s cubic-bezier(.2,.7,.2,1) both; }
+  .opened > :first-child { margin-top: 0; }
+  form.seal { position: relative; width: min(260px, 100%); margin: 30px 0 0; }
+  form.seal input {
+    width: 100%; font: italic 400 20px/1 "EB Garamond", Georgia, serif; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    padding: 10px 36px 10px 0; outline: none; transition: border-color .3s;
+  }
+  form.seal input::placeholder { color: var(--muted); opacity: .8; }
+  form.seal input:focus { border-bottom-color: var(--ink); }
+  form.seal input.bad { border-bottom-color: var(--accent); animation: nudge .4s; }
+  form.seal button {
+    position: absolute; right: 0; top: 6px; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font: 300 24px/1 "Cormorant Garamond", serif; transition: color .3s, transform .3s;
+  }
+  form.seal button:hover, form.seal button:focus-visible { color: var(--ink); transform: translateX(3px); outline: none; }
+  #letter form.seal .msg, #letter form.seal .hint { min-height: 0; margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
+  .ink { color: transparent; font-style: italic; transition: color 2s ease; }
+  .ink::selection { color: var(--accent); }
+  .ink.seen { color: var(--accent); }
+  .morse {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle;
+    background: var(--accent); opacity: .14; transition: opacity 60ms linear, box-shadow 60ms linear;
+  }
+  .morse.on { opacity: 1; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+
   @media (max-width: 480px) { body { font-size: 19px; } #letter hr { margin: 36px 0; } }
   @media (prefers-reduced-motion: reduce) { #letter > * { animation: none; } #lock { transition: none; } }
 </style>
@@ -112,7 +143,91 @@ function render(html) {
   [...l.children].forEach((el, i) => el.style.animationDelay = (i * 140) + 'ms');
   l.hidden = false;
   window.scrollTo(0, 0);
+  enhance(l);
+  const cfg = l.querySelector('[data-away], [data-console]');
+  if (cfg && cfg.dataset.console) console.log('%c' + cfg.dataset.console, 'font: italic 15px Georgia, serif; color: #8a3324');
+  if (cfg && cfg.dataset.away) {
+    const t = document.title;
+    document.addEventListener('visibilitychange', () => { document.title = document.hidden ? cfg.dataset.away : t; });
+  }
 }
+
+/* ---------- zagadki ---------- */
+const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ł/g, 'l').replace(/[^a-z0-9]/g, '');
+
+function enhance(root) {
+  root.querySelectorAll('.sealed, template[data-answer]').forEach(makeLock);
+  root.querySelectorAll('.morse').forEach(playMorse);
+}
+
+function makeLock(el) {
+  const form = document.createElement('form');
+  form.className = 'seal';
+  form.innerHTML = '<input type="text" placeholder="odpowiedź" aria-label="Odpowiedź" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+    '<button type="submit" aria-label="Sprawdź">&rarr;</button><p class="msg" aria-live="polite"></p><p class="hint" hidden></p>';
+  const input = form.querySelector('input'), msg = form.querySelector('.msg'), hint = form.querySelector('.hint');
+  el.replaceWith(form);
+  let tries = 0, busy = false;
+  input.addEventListener('input', () => { input.classList.remove('bad'); msg.textContent = ''; });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = norm(input.value);
+    if (!v || busy) return;
+    busy = true;
+    let frag = null;
+    if (el.tagName === 'TEMPLATE') {
+      if (v === norm(el.dataset.answer)) frag = el.content.cloneNode(true);
+    } else {
+      try { const t = document.createElement('template'); t.innerHTML = await decrypt(el.dataset.c, v); frag = t.content; } catch {}
+    }
+    busy = false;
+    if (!frag) {
+      tries++;
+      void input.offsetWidth; input.classList.add('bad');
+      msg.textContent = 'Nie tym razem.';
+      if (tries >= 3 && el.dataset.hint) { hint.textContent = el.dataset.hint; hint.hidden = false; }
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'opened';
+    wrap.append(frag);
+    [...wrap.children].forEach((c, i) => c.style.animationDelay = (i * 160) + 'ms');
+    form.replaceWith(wrap);
+    enhance(wrap);
+    const top = wrap.getBoundingClientRect().top;
+    if (top > innerHeight * .6) window.scrollBy({ top: top - innerHeight * .3, behavior: 'smooth' });
+  });
+}
+
+const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--',
+  n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..',
+  0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+
+function playMorse(el) {
+  const pattern = el.dataset.morse || [...norm(el.dataset.word)].map(c => MORSE[c] || '').join(' ');
+  const U = 260, seq = [];
+  for (const ch of pattern) {
+    if (ch === '.') seq.push([1, U], [0, U]);
+    else if (ch === '-') seq.push([1, 3 * U], [0, U]);
+    else if (ch === ' ') seq.push([0, 2 * U]);
+  }
+  if (!seq.length) return;
+  seq.push([0, 9 * U]);
+  let i = 0;
+  (function step() {
+    if (!el.isConnected) return;
+    const [on, d] = seq[i++ % seq.length];
+    el.classList.toggle('on', !!on);
+    setTimeout(step, d);
+  })();
+}
+
+/* niewidzialny atrament: pojawia się po zaznaczeniu i już zostaje */
+document.addEventListener('selectionchange', () => {
+  const s = getSelection();
+  if (!s || s.isCollapsed) return;
+  document.querySelectorAll('.ink:not(.seen)').forEach(el => { if (s.containsNode(el, true)) el.classList.add('seen'); });
+});
 
 let busy = false;
 $('form').addEventListener('submit', async e => {
@@ -136,10 +251,14 @@ $('pw').addEventListener('input', () => { $('pw').classList.remove('bad'); $('ms
 
 if (window.PREVIEW_HTML != null) {
   render(window.PREVIEW_HTML);
-} else if (!window.WISHES) {
-  $('msg').textContent = 'List nie został jeszcze opublikowany.';
-} else if (window.WISHES.h) {
-  $('hint').textContent = window.WISHES.h; $('hint').hidden = false;
+} else {
+  console.log('%cPer te', 'font: italic 32px Georgia, serif; color: #8a3324');
+  console.log('%cHasła tu nie ma. Wszystko, co ważne, jest zaszyfrowane.\nAle dobrze kombinujesz.', 'font: italic 14px Georgia, serif; color: #8b8478');
+  if (!window.WISHES) {
+    $('msg').textContent = 'List nie został jeszcze opublikowany.';
+  } else if (window.WISHES.h) {
+    $('hint').textContent = window.WISHES.h; $('hint').hidden = false;
+  }
 }
 </script>
 </body>
