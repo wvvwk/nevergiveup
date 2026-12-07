@@ -101,7 +101,7 @@
   .timeline b { display: block; font: 700 24px "Cormorant Garamond", serif; color: var(--olive); }
   sup { color: var(--terracotta); font-weight: 600; font-size: 13px; }
 
-  .phrases { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .phrases { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 14px; }
   .phrase { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; box-shadow: 0 10px 24px -20px var(--shadow); transition: transform .2s; }
   .phrase:hover { transform: rotate(-1deg) translateY(-3px); }
   .phrase p { margin: 0; }
