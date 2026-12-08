@@ -116,6 +116,13 @@
   .cat pre { display: inline-block; margin: 0; text-align: left; font: inherit; }
   .cat .e { color: var(--gold); }
   .cat .n { color: var(--accent); }
+  .mug {
+    margin: 8px 0 36px; color: var(--muted);
+    font: 400 min(16px, calc((100vw - 32px) / 12.5)) / 1.2 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  }
+  .mug pre { display: inline-block; margin: 0; font: inherit; }
+  .mug .st { color: var(--muted); opacity: .6; }
+  .mug .gl { color: var(--accent); }
 
   /* ---------- wybór dnia ---------- */
   .picker { margin-top: 32px; }
@@ -244,6 +251,7 @@ function enhance(root) {
   root.querySelectorAll('.morse').forEach(playMorse);
   root.querySelectorAll('.picker').forEach(initPicker);
   root.querySelectorAll('.cat').forEach(initCat);
+  root.querySelectorAll('.mug').forEach(initMug);
 }
 
 /* ---------- kot ASCII: mruga i macha ogonem ---------- */
@@ -268,6 +276,37 @@ function catFrame(tailB, closed) {
     }).join('');
   }).join('\n');
 }
+/* ---------- kubek ASCII: para nad nim delikatnie się wije ---------- */
+const MUG = [
+  '   (   )  (',
+  '    )  (   )',
+  '   (   )  (',
+  '.-----------.',
+  '|           |--.',
+  '| ~ ~ ~ ~ ~ |  |',
+  "|           |--'",
+  "'-----------'",
+];
+function mugFrame(flip) {
+  return MUG.map((line, y) => {
+    if (y < 3) return `<span class="st">${flip ? line.replace(/[()]/g, c => c === '(' ? ')' : '(') : line}</span>`;
+    return line.replace(/~/g, '<span class="gl">~</span>');
+  }).join('\n');
+}
+function initMug(el) {
+  const pre = document.createElement('pre');
+  pre.setAttribute('aria-hidden', 'true');
+  el.replaceChildren(pre);
+  let flip = false;
+  pre.innerHTML = mugFrame(flip);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  (function steam() {
+    if (!el.isConnected) return;
+    flip = !flip; pre.innerHTML = mugFrame(flip);
+    setTimeout(steam, 700 + Math.random() * 500);
+  })();
+}
+
 function initCat(el) {
   const pre = document.createElement('pre');
   pre.setAttribute('aria-hidden', 'true');
@@ -302,7 +341,7 @@ function initPicker(el) {
   const label = d => `${d.getDate()} ${MONTH[d.getMonth()]}`;
   el.innerHTML = '<div class="days" role="radiogroup" aria-label="Dzień">' +
     days.map((d, i) => `<button type="button" role="radio" aria-checked="false" data-i="${i}"><span>${DAY[d.getDay()]}</span><span class="d">${label(d)}</span></button>`).join('') +
-    '</div><input class="note" maxlength="200" placeholder="Coś jeszcze? Np. godzina (opcjonalnie)" aria-label="Wiadomość">' +
+    '</div><input class="note" maxlength="200" placeholder="Godzina?" aria-label="Godzina">' +
     '<button type="button" class="send" disabled>Wyślij</button><p class="msg" aria-live="polite"></p>';
   const btns = [...el.querySelectorAll('.days button')], send = el.querySelector('.send'), msg = el.querySelector('.msg');
   let pick = null;
