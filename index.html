@@ -99,6 +99,11 @@
     display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle;
     background: var(--accent); opacity: .14; transition: opacity 60ms linear, box-shadow 60ms linear;
   }
+  .morse.written {
+    display: block; width: auto; height: auto; border-radius: 0; background: none; opacity: 1;
+    font: 400 clamp(24px, 6vw, 32px)/1.6 "EB Garamond", Georgia, serif; color: var(--accent);
+    letter-spacing: .08em; white-space: pre-wrap; word-spacing: .1em;
+  }
   .morse.on { opacity: 1; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent); }
 
   /* ---------- wybór dnia ---------- */
@@ -274,6 +279,12 @@ const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '
 
 function playMorse(el) {
   const pattern = el.dataset.morse || [...norm(el.dataset.word)].map(c => MORSE[c] || '').join(' ');
+  if (!el.classList.contains('blink')) {
+    // zapis tekstowy: kropki i kreski, litery rozdzielone ukośnikami
+    el.textContent = pattern.trim().split(/\s+/).map(l => l.replace(/\./g, '·').replace(/-/g, '−')).join('  /  ');
+    el.classList.add('written');
+    return;
+  }
   const U = 260, seq = [];
   for (const ch of pattern) {
     if (ch === '.') seq.push([1, U], [0, U]);
