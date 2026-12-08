@@ -180,10 +180,26 @@ function render(html) {
   enhance(l);
   const cfg = l.querySelector('[data-away], [data-console]');
   if (cfg && cfg.dataset.console) console.log('%c' + cfg.dataset.console, 'font: italic 15px Georgia, serif; color: #8a3324');
+  if (cfg && cfg.dataset.track) { track = cfg.dataset; ping('otworzyła list', 'envelope_with_arrow'); }
   if (cfg && cfg.dataset.away) {
     const t = document.title;
     document.addEventListener('visibilitychange', () => { document.title = document.hidden ? cfg.dataset.away : t; });
   }
+}
+
+/* ---------- powiadomienia o postępach (kanał ukryty w zaszyfrowanej treści) ---------- */
+let track = null;
+function device() {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'nieznane';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'przeglądarka';
+  return `${os}, ${br}`;
+}
+function ping(what, tag) {
+  if (!track || window.PREVIEW_HTML != null) return;
+  const time = new Date().toLocaleString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  fetch(`https://ntfy.sh/${encodeURIComponent(track.track)}?title=${encodeURIComponent((track.who || 'Ona') + ' ' + what)}&tags=${tag}`,
+    { method: 'POST', body: `${time} · ${device()}` }).catch(() => {});
 }
 
 /* ---------- zagadki ---------- */
@@ -269,6 +285,7 @@ function makeLock(el) {
     [...wrap.children].forEach((c, i) => c.style.animationDelay = (i * 160) + 'ms');
     form.replaceWith(wrap);
     enhance(wrap);
+    ping('rozwiązała zagadkę', 'white_check_mark');
     const top = wrap.getBoundingClientRect().top;
     if (top > innerHeight * .6) window.scrollBy({ top: top - innerHeight * .3, behavior: 'smooth' });
   });
