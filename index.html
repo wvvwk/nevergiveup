@@ -117,12 +117,13 @@
   .cat .e { color: var(--gold); }
   .cat .n { color: var(--accent); }
   .mug {
-    margin: 8px 0 36px; color: var(--muted);
-    font: 400 min(16px, calc((100vw - 32px) / 12.5)) / 1.2 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+    margin: 8px 0 36px; color: var(--ink); opacity: .85;
+    font: 400 min(16px, calc((100vw - 32px) / 12.5)) / 1.15 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
   }
   .mug pre { display: inline-block; margin: 0; font: inherit; }
-  .mug .st { color: var(--muted); opacity: .6; }
+  .mug .st { color: var(--muted); opacity: .55; }
   .mug .gl { color: var(--accent); }
+  .mug .sp { color: var(--gold); opacity: .8; }
 
   /* ---------- wybór dnia ---------- */
   .picker { margin-top: 32px; }
@@ -277,20 +278,29 @@ function catFrame(tailB, closed) {
   }).join('\n');
 }
 /* ---------- kubek ASCII: para nad nim delikatnie się wije ---------- */
+// ręcznie robiony kubek: nierówny brzeg, szkliwo spływające kroplami, nakrapiana glina, krzywe ucho
 const MUG = [
-  '   (   )  (',
-  '    )  (   )',
-  '   (   )  (',
-  '.-----------.',
-  '|           |--.',
-  '| ~ ~ ~ ~ ~ |  |',
-  "|           |--'",
-  "'-----------'",
+  '      )   (',
+  '     (   ) )',
+  '   __.--~~-.__',
+  " .'  ~  ~ ~   `.",
+  " |'-..__.-~-._.'|_",
+  " |   \\/  \\_/    | `.",
+  '(    .  :  .    )  |',
+  " |  :  .   : .  | .'",
+  " (   .   .  :   )'",
+  '  \\_ .  :  . __/',
+  "    `--.__.-'",
 ];
 function mugFrame(flip) {
   return MUG.map((line, y) => {
-    if (y < 3) return `<span class="st">${flip ? line.replace(/[()]/g, c => c === '(' ? ')' : '(') : line}</span>`;
-    return line.replace(/~/g, '<span class="gl">~</span>');
+    if (y < 2) return `<span class="st">${flip ? line.replace(/[()]/g, c => c === '(' ? ')' : '(') : line}</span>`;
+    return [...line].map((ch, x) => {
+      const inside = y === 3 ? x >= 3 && x <= 13 : x >= 2 && x <= 15;
+      if (inside && y >= 3 && y <= 5 && ch !== ' ') return `<span class="gl">${ch}</span>`;
+      if (inside && y >= 6 && y <= 9 && '.:'.includes(ch)) return `<span class="sp">${ch}</span>`;
+      return ch;
+    }).join('');
   }).join('\n');
 }
 function initMug(el) {
