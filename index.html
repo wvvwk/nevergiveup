@@ -108,18 +108,14 @@
   .morse.written span { white-space: nowrap; }
   .morse.on { opacity: 1; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent); }
 
-  /* ---------- bukiet ASCII ---------- */
-  .flowers {
-    margin: 44px 0 40px; text-align: center; color: var(--line);
-    font: 400 min(15px, calc((100vw - 32px) / 17.5)) / 1.18 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  /* ---------- kot ASCII ---------- */
+  .cat {
+    margin: 44px 0 40px; text-align: center; color: var(--muted);
+    font: 400 min(16px, calc((100vw - 32px) / 14.5)) / 1.2 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
   }
-  .flowers pre { display: inline-block; margin: 0; text-align: left; font: inherit; }
-  .flowers span { opacity: 0; transition: opacity .5s ease, color .6s ease; }
-  .flowers span.in { opacity: 1; }
-  .flowers .s { color: var(--leaf); }
-  .flowers .p { color: var(--accent); }
-  .flowers .c { color: var(--gold); }
-  .flowers .b { color: var(--accent); }
+  .cat pre { display: inline-block; margin: 0; text-align: left; font: inherit; }
+  .cat .e { color: var(--gold); }
+  .cat .n { color: var(--accent); }
 
   /* ---------- wybór dnia ---------- */
   .picker { margin-top: 32px; }
@@ -247,71 +243,51 @@ function enhance(root) {
   root.querySelectorAll('.sealed, template[data-answer]').forEach(makeLock);
   root.querySelectorAll('.morse').forEach(playMorse);
   root.querySelectorAll('.picker').forEach(initPicker);
-  root.querySelectorAll('.flowers').forEach(initFlowers);
+  root.querySelectorAll('.cat').forEach(initCat);
 }
 
-/* ---------- bukiet: łodygi rosną od dołu, potem kwiaty rozkwitają i lekko migoczą ---------- */
-const BOUQUET = [
-  '               _',
-  '             _(_)_',
-  '      _     (_)@(_)     _',
-  '    _(_)_     (_)     _(_)_',
-  '   (_)@(_)     |     (_)@(_)',
-  '     (_)  .-.  |  .-.  (_)',
-  '       \\ ( o ) | ( o ) /',
-  "        \\ `-'  |  `-' /",
-  '         \\  \\  |  /  /',
-  '          \\  \\ | /  /',
-  '           \\  \\|/  /',
-  '            \\  |  /',
-  '             >=o=<',
-  '              /|\\',
-  '             / | \\',
+/* ---------- kot ASCII: mruga i macha ogonem ---------- */
+const CAT = [
+  '      /\\_____/\\',
+  '     /  o   o  \\',
+  '    ( ==  ^  == )',
+  '     )         (      )',
+  '    (           )    (',
+  '   ( (  )   (  ) )   )',
+  '  (__(__)___(__)__)_/',
 ];
-function initFlowers(el) {
+const CAT_TAIL_B = { 3: '     )         (    (', 4: '    (           )    )' };
+function catFrame(tailB, closed) {
+  return CAT.map((line, y) => {
+    const l = tailB && CAT_TAIL_B[y] ? CAT_TAIL_B[y] : line;
+    return [...l].map((ch, x) => {
+      const esc = ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '&' ? '&amp;' : ch;
+      if (y === 1 && (x === 8 || x === 12)) return `<span class="e">${closed ? '-' : 'o'}</span>`;
+      if (y === 2 && x === 10) return `<span class="n">${esc}</span>`;
+      return esc;
+    }).join('');
+  }).join('\n');
+}
+function initCat(el) {
   const pre = document.createElement('pre');
   pre.setAttribute('aria-hidden', 'true');
   el.replaceChildren(pre);
-  const H = BOUQUET.length, BOW = 12, cells = [];
-  BOUQUET.forEach((line, y) => {
-    [...line].forEach((ch, x) => {
-      if (ch === ' ') { pre.append(' '); return; }
-      const span = document.createElement('span');
-      span.textContent = ch;
-      const type = y === BOW ? 'b' : '|/\\'.includes(ch) ? 's' : (ch === '@' || ch === 'o') ? 'c' : 'p';
-      span.className = type;
-      pre.append(span);
-      cells.push({ span, type, ch, y });
-    });
-    pre.append('\n');
-  });
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const grow = 110, stemsDone = (H - 4) * grow;
-  for (const c of cells) {
-    let t;
-    if (c.type === 's' || c.type === 'b' || c.y > BOW) t = (H - 1 - c.y) * grow;
-    else if (c.type === 'c') t = stemsDone + 200 + Math.random() * 500;
-    else t = stemsDone + 600 + Math.random() * 900;
-    if (still) t = 0;
-    if (c.type === 'c' && !still) {
-      // pąk: . → o → docelowy znak
-      c.span.textContent = '.';
-      setTimeout(() => c.span.textContent = 'o', t + 350);
-      setTimeout(() => c.span.textContent = c.ch, t + 700);
-    }
-    setTimeout(() => c.span.classList.add('in'), t);
-  }
-  if (still) return;
-  // po rozkwicie: środki kwiatów co jakiś czas delikatnie migoczą
-  const centers = cells.filter(c => c.type === 'c');
-  const alt = { '@': '*', 'o': '°' };
-  setTimeout(function twinkle() {
+  let tail = false, closed = false;
+  const draw = () => { pre.innerHTML = catFrame(tail, closed); };
+  draw();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  (function wag() {
     if (!el.isConnected) return;
-    const c = centers[Math.random() * centers.length | 0];
-    c.span.textContent = alt[c.ch] || c.ch;
-    setTimeout(() => c.span.textContent = c.ch, 500);
-    setTimeout(twinkle, 900 + Math.random() * 1600);
-  }, stemsDone + 2500);
+    tail = !tail; draw();
+    setTimeout(wag, 900 + Math.random() * 1400);
+  })();
+  (function blink() {
+    if (!el.isConnected) return;
+    closed = true; draw();
+    setTimeout(() => { closed = false; draw(); }, 160);
+    if (Math.random() < .3) setTimeout(() => { closed = true; draw(); setTimeout(() => { closed = false; draw(); }, 140); }, 340);
+    setTimeout(blink, 2600 + Math.random() * 3800);
+  })();
 }
 
 /* ---------- wybór dnia z następnego tygodnia, wysyłany jako powiadomienie ntfy ---------- */
