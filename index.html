@@ -3,10 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Per te</title>
+<title></title>
 <meta name="robots" content="noindex">
-<meta property="og:title" content="Per te">
-<meta property="og:description" content="List">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='6' fill='%238a3324'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -104,7 +102,7 @@
     font: 400 clamp(24px, 6vw, 32px)/1.6 "EB Garamond", Georgia, serif; color: var(--accent);
     letter-spacing: .06em; white-space: pre-wrap; word-spacing: -.05em;
   }
-  .morse.written span { white-space: nowrap; }
+  .morse.written span { white-space: nowrap; margin-right: .9em; }
   .morse.on { opacity: 1; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent); }
 
   /* ---------- kot ASCII ---------- */
@@ -429,9 +427,9 @@ const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '
 function playMorse(el) {
   const pattern = el.dataset.morse || [...norm(el.dataset.word)].map(c => MORSE[c] || '').join(' ');
   if (!el.classList.contains('blink')) {
-    // zapis tekstowy: kropki i kreski, litery rozdzielone ukośnikami
+    // zapis tekstowy: kropki i kreski, litery rozdzielone odstępem
     const letters = pattern.trim().split(/\s+/).map(l => l.replace(/\./g, '·').replace(/-/g, '−'));
-    el.innerHTML = letters.map((l, i) => `<span>${l}${i < letters.length - 1 ? '  /' : ''}</span>`).join('   ');
+    el.innerHTML = letters.map(l => `<span>${l}</span>`).join(" ");
     el.classList.add('written');
     return;
   }
@@ -483,7 +481,6 @@ $('pw').addEventListener('input', () => { $('pw').classList.remove('bad'); $('ms
 if (window.PREVIEW_HTML != null) {
   render(window.PREVIEW_HTML);
 } else {
-  console.log('%cPer te', 'font: italic 32px Georgia, serif; color: #8a3324');
   console.log('%cHasła tu nie ma. Wszystko, co ważne, jest zaszyfrowane.\nAle dobrze kombinujesz.', 'font: italic 14px Georgia, serif; color: #8b8478');
   if (!window.WISHES) {
     $('msg').textContent = 'List nie został jeszcze opublikowany.';
