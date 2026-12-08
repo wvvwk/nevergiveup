@@ -35,8 +35,7 @@
     transition: opacity .7s ease;
   }
   #lock.out { opacity: 0; }
-  .lock-title { font: italic 300 clamp(52px, 12vw, 84px)/1 "Cormorant Garamond", Georgia, serif; margin: 0; letter-spacing: -.01em; }
-  .lock-sub { color: var(--muted); font-style: italic; font-size: 18px; margin: 18px 0 44px; }
+  #lock > div { width: min(280px, 100%); }
   form { position: relative; width: min(280px, 100%); margin: 0 auto; }
   #pw {
     width: 100%; font: 400 20px/1 "EB Garamond", Georgia, serif; color: var(--ink); text-align: center; letter-spacing: .12em;
@@ -161,8 +160,6 @@
 
 <section id="lock">
   <div>
-    <h1 class="lock-title">Per te</h1>
-    <p class="lock-sub">Wpisz hasło, żeby otworzyć.</p>
     <form id="form" autocomplete="off">
       <input id="pw" type="password" placeholder="hasło" aria-label="Hasło" autofocus>
       <button id="go" type="submit" aria-label="Otwórz">&rarr;</button>
