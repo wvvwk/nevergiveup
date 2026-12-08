@@ -195,11 +195,25 @@ function device() {
   const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'przeglądarka';
   return `${os}, ${br}`;
 }
-function ping(what, tag) {
+// przybliżona lokalizacja po IP (geojs.io), pobierana raz; gdy usługa nie odpowie, powiadomienie idzie bez niej
+let geo = null;
+function where() {
+  if (!geo) {
+    const ctl = new AbortController();
+    setTimeout(() => ctl.abort(), 3000);
+    geo = fetch('https://get.geojs.io/v1/ip/geo.json', { signal: ctl.signal })
+      .then(r => r.json())
+      .then(g => `${[g.city, g.country].filter(Boolean).join(', ')} · ${g.organization_name || '?'}\nIP: ${g.ip}`)
+      .catch(() => 'lokalizacja nieznana');
+  }
+  return geo;
+}
+async function ping(what, tag) {
   if (!track || window.PREVIEW_HTML != null) return;
   const time = new Date().toLocaleString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  const loc = await where();
   fetch(`https://ntfy.sh/${encodeURIComponent(track.track)}?title=${encodeURIComponent((track.who || 'Ona') + ' ' + what)}&tags=${tag}`,
-    { method: 'POST', body: `${time} · ${device()}` }).catch(() => {});
+    { method: 'POST', body: `${time} · ${device()}\n${loc}` }).catch(() => {});
 }
 
 /* ---------- zagadki ---------- */
