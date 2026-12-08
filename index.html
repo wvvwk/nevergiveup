@@ -370,7 +370,13 @@ function initPicker(el) {
         const r = await fetch(`https://ntfy.sh/${encodeURIComponent(el.dataset.ntfy)}?title=${encodeURIComponent('Pracownia ceramiki')}&tags=calendar`, { method: 'POST', body: text });
         if (!r.ok) throw new Error(r.status);
       }
-      el.innerHTML = `<p class="done">Zapisane. Do zobaczenia ${DAY_ON[pick.getDay()]}, ${label(pick)}.</p>` +
+      // pytanie nad listą dni ("No to kiedy?") znika, zostaje tylko podziękowanie
+      const ask = el.previousElementSibling;
+      if (ask && ask.tagName === 'P') ask.remove();
+      const done = document.createElement('p');
+      done.className = 'done';
+      done.textContent = el.dataset.done || `Zapisane. Do zobaczenia ${DAY_ON[pick.getDay()]}, ${label(pick)}.`;
+      el.innerHTML = done.outerHTML +
         (window.PREVIEW_HTML != null ? '<p class="msg">(podgląd: nic nie zostało wysłane)</p>' : '');
     } catch {
       msg.textContent = 'Nie udało się wysłać. Spróbuj jeszcze raz.';
