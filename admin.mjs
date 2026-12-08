@@ -165,6 +165,6 @@ $('pub').onclick = async () => {
   st('Szyfruję i wysyłam…');
   const r = await fetch('/api/publikuj', { method:'POST', body: JSON.stringify({ html: $('html').value, hint: $('hint').value, password: $('pw').value }) });
   const j = await r.json();
-  j.error ? st('Błąd: ' + j.error, 'bad') : (st(j.msg + '\\nhttps://andr0meda727.github.io/zyczenia/', 'ok'), $('prev').contentWindow.location.reload());
+  j.error ? st('Błąd: ' + j.error, 'bad') : (st(j.msg + '\\nhttps://wvvwk.github.io/zyczenia/', 'ok'), $('prev').contentWindow.location.reload());
 };
 </script></body></html>`;
