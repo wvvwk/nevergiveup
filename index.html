@@ -203,17 +203,27 @@ function where() {
     setTimeout(() => ctl.abort(), 3000);
     geo = fetch('https://get.geojs.io/v1/ip/geo.json', { signal: ctl.signal })
       .then(r => r.json())
-      .then(g => `${[g.city, g.country].filter(Boolean).join(', ')} · ${g.organization_name || '?'}\nIP: ${g.ip}`)
-      .catch(() => 'lokalizacja nieznana');
+      .catch(() => null);
   }
-  return geo;
+  return geo.then(g => g
+    ? { place: `${[g.city, g.country].filter(Boolean).join(', ')} · ${g.organization_name || '?'}`, ip: g.ip }
+    : { place: 'lokalizacja nieznana', ip: '?' });
+}
+const now = () => new Date().toLocaleString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+// Błędne hasła: osobny, jawny kanał (bez IP i bez wpisanego tekstu), bo ten kod jest publiczny.
+const FAIL_TOPIC = 'ngu-62deb4a6dbe59201e0';
+async function failPing(n) {
+  if (window.PREVIEW_HTML != null) return;
+  const { place } = await where();
+  fetch(`https://ntfy.sh/${FAIL_TOPIC}?title=${encodeURIComponent(`Błędne hasło (próba ${n})`)}&tags=x`,
+    { method: 'POST', body: `${now()} · ${device()}\n${place}` }).catch(() => {});
 }
 async function ping(what, tag) {
   if (!track || window.PREVIEW_HTML != null) return;
-  const time = new Date().toLocaleString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const loc = await where();
+  const { place, ip } = await where();
   fetch(`https://ntfy.sh/${encodeURIComponent(track.track)}?title=${encodeURIComponent((track.who || 'Ona') + ' ' + what)}&tags=${tag}`,
-    { method: 'POST', body: `${time} · ${device()}\n${loc}` }).catch(() => {});
+    { method: 'POST', body: `${now()} · ${device()}\n${place}\nIP: ${ip}` }).catch(() => {});
 }
 
 /* ---------- zagadki ---------- */
@@ -342,7 +352,7 @@ document.addEventListener('selectionchange', () => {
   document.querySelectorAll('.ink:not(.seen)').forEach(el => { if (s.containsNode(el, true)) el.classList.add('seen'); });
 });
 
-let busy = false;
+let busy = false, failCount = 0;
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
   const pw = $('pw').value;
@@ -356,6 +366,7 @@ $('form').addEventListener('submit', async e => {
   } catch {
     void $('pw').offsetWidth; $('pw').classList.add('bad');
     $('msg').textContent = 'Niepoprawne hasło.';
+    failPing(++failCount);
     $('pw').select();
   }
   busy = false;
