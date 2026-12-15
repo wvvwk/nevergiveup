@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='6' fill='%238a3324'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=EB+Garamond:ital,wght@0,400;1,400&family=Inter:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f3ed; --ink: #1f1c18; --muted: #8b8478; --line: #d8d2c6; --accent: #8a3324;
+    --leaf: #6f7a55; --gold: #b0802a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #131210; --ink: #e9e4da; --muted: #8f887c; --line: #33302b; --accent: #c4705a; --leaf: #8f9c72; --gold: #d6a548; }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh; background: var(--bg); color: var(--ink);
+    font: 400 20px/1.75 "EB Garamond", Georgia, serif;
+    -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  }
+  ::selection { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+  [hidden] { display: none !important; }
+
+  /* ---------- hasło ---------- */
+  #lock {
+    min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; text-align: center;
+    transition: opacity .7s ease;
+  }
+  #lock.out { opacity: 0; }
+  #lock > div { width: min(280px, 100%); }
+  form { position: relative; width: min(280px, 100%); margin: 0 auto; }
+  #pw {
+    width: 100%; font: 400 20px/1 "EB Garamond", Georgia, serif; color: var(--ink); text-align: center; letter-spacing: .12em;
+    background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    padding: 10px 36px; outline: none; transition: border-color .3s;
+  }
+  #pw::placeholder { color: var(--muted); font-style: italic; letter-spacing: .02em; opacity: .8; }
+  #pw:focus { border-bottom-color: var(--ink); }
+  #pw.bad { border-bottom-color: var(--accent); animation: nudge .4s; }
+  @keyframes nudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  #go {
+    position: absolute; right: 0; bottom: 6px; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font: 300 24px/1 "Cormorant Garamond", serif; transition: color .3s, transform .3s;
+  }
+  #go:hover, #go:focus-visible { color: var(--ink); transform: translateX(3px); outline: none; }
+  .msg { min-height: 24px; margin: 18px 0 0; font-size: 16px; font-style: italic; color: var(--accent); }
+  .hint { margin: 6px 0 0; font-size: 16px; font-style: italic; color: var(--muted); }
+
+  /* ---------- list ---------- */
+  #letter { max-width: 35rem; margin: 0 auto; padding: clamp(72px, 16vh, 168px) 16px 140px; }
+  #letter > * { animation: rise 1.2s cubic-bezier(.2,.7,.2,1) both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+  #letter .dateline {
+    font: 500 11px/1.4 Inter, system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--muted); margin: 0 0 40px;
+  }
+  #letter h1 { font: 300 clamp(40px, 9vw, 68px)/1.04 "Cormorant Garamond", Georgia, serif; letter-spacing: -.015em; margin: 0; }
+  #letter h1 em { font-style: italic; }
+  #letter hr { width: 48px; margin: 48px 0; border: 0; border-top: 1px solid var(--accent); }
+  #letter p { margin: 0 0 1.05em; text-wrap: pretty; }
+  #letter .signature { margin-top: 56px; font-style: italic; line-height: 1.5; }
+  #letter .signature span { font: italic 400 30px/1.4 "Cormorant Garamond", Georgia, serif; }
+  #letter img { max-width: 100%; height: auto; display: block; margin: 40px 0; }
+
+  /* ---------- zagadki ---------- */
+  #letter .ps { margin-top: 72px; font-style: italic; color: var(--muted); }
+  #letter .chapter { margin-top: 96px; }
+  #letter .chapter h2 { font: 400 36px/1 "Cormorant Garamond", Georgia, serif; color: var(--accent); letter-spacing: .04em; margin: 0 0 22px; }
+  #letter .finale p { font: italic 300 clamp(28px, 6vw, 36px)/1.3 "Cormorant Garamond", Georgia, serif; }
+  .opened > * { animation: rise 1.2s cubic-bezier(.2,.7,.2,1) both; }
+  .opened > :first-child { margin-top: 0; }
+  form.seal { position: relative; width: min(260px, 100%); margin: 30px 0 0; }
+  form.seal input {
+    width: 100%; font: italic 400 20px/1 "EB Garamond", Georgia, serif; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    padding: 10px 36px 10px 0; outline: none; transition: border-color .3s;
+  }
+  form.seal input::placeholder { color: var(--muted); opacity: .8; }
+  form.seal input:focus { border-bottom-color: var(--ink); }
+  form.seal input.bad { border-bottom-color: var(--accent); animation: nudge .4s; }
+  form.seal button {
+    position: absolute; right: 0; top: 6px; width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer;
+    color: var(--muted); font: 300 24px/1 "Cormorant Garamond", serif; transition: color .3s, transform .3s;
+  }
+  form.seal button:hover, form.seal button:focus-visible { color: var(--ink); transform: translateX(3px); outline: none; }
+  #letter form.seal .msg, #letter form.seal .hint { min-height: 0; margin: 12px 0 0; font-size: 16px; line-height: 1.5; }
+  .ink { color: transparent; font-style: italic; transition: color 2s ease; }
+  .ink::selection { color: var(--accent); }
+  .ink.seen { color: var(--accent); }
+  .morse {
+    display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle;
+    background: var(--accent); opacity: .14; transition: opacity 60ms linear, box-shadow 60ms linear;
+  }
+  .morse.written {
+    display: block; width: auto; height: auto; border-radius: 0; background: none; opacity: 1;
+    font: 400 clamp(24px, 6vw, 32px)/1.6 "EB Garamond", Georgia, serif; color: var(--accent);
+    letter-spacing: .06em; white-space: pre-wrap; word-spacing: -.05em;
+  }
+  .morse.written span { white-space: nowrap; margin-right: .9em; }
+  .morse.on { opacity: 1; box-shadow: 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+
+  /* ---------- kot ASCII ---------- */
+  .cat {
+    margin: 44px 0 40px; text-align: center; color: var(--muted);
+    font: 400 min(16px, calc((100vw - 32px) / 14.5)) / 1.2 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  }
+  .cat pre { display: inline-block; margin: 0; text-align: left; font: inherit; }
+  .cat .e { color: var(--gold); }
+  .cat .n { color: var(--accent); }
+  .mug {
+    margin: 8px 0 36px; color: var(--ink); opacity: .85;
+    font: 400 min(16px, calc((100vw - 32px) / 12.5)) / 1.15 ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  }
+  .mug pre { display: inline-block; margin: 0; font: inherit; }
+  .mug .st { color: var(--muted); opacity: .55; }
+  .mug .gl { color: var(--accent); }
+  .mug .sp { color: var(--gold); opacity: .8; }
+
+  /* ---------- wybór dnia ---------- */
+  .picker { margin-top: 32px; }
+  .days { border-top: 1px solid var(--line); }
+  .days button {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%;
+    padding: 14px 2px; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+    color: var(--ink); font: 400 20px/1.3 "EB Garamond", Georgia, serif; text-align: left; cursor: pointer;
+    transition: color .25s, padding .3s;
+  }
+  .days button .d { color: var(--muted); font-style: italic; font-size: 17px; transition: color .25s; }
+  .days button:hover, .days button:focus-visible { padding-left: 10px; outline: none; }
+  .days button[aria-checked="true"] { color: var(--accent); padding-left: 10px; }
+  .days button[aria-checked="true"] .d { color: var(--accent); }
+  .picker .note {
+    width: 100%; margin-top: 28px; font: italic 400 18px/1.3 "EB Garamond", Georgia, serif; color: var(--ink);
+    background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 0; outline: none;
+  }
+  .picker .note::placeholder { color: var(--muted); opacity: .8; }
+  .picker .note:focus { border-bottom-color: var(--ink); }
+  .picker .send {
+    margin-top: 32px; padding: 16px 32px; border: 0; border-radius: 0; cursor: pointer;
+    font: 500 12px/1 Inter, system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase;
+    color: var(--bg); background: var(--ink); transition: opacity .3s;
+  }
+  .picker .send:disabled { opacity: .2; cursor: default; }
+  #letter .picker .msg { margin: 14px 0 0; min-height: 0; font-size: 16px; }
+  #letter .picker .done { font: italic 300 clamp(26px, 6vw, 32px)/1.3 "Cormorant Garamond", Georgia, serif; animation: rise 1s cubic-bezier(.2,.7,.2,1) both; }
+
+  @media (max-width: 480px) { body { font-size: 19px; } #letter hr { margin: 36px 0; } }
+  @media (prefers-reduced-motion: reduce) { #letter > * { animation: none; } #lock { transition: none; } }
+</style>
+</head>
+<body>
+
+<section id="lock">
+  <div>
+    <form id="form" autocomplete="off">
+      <input id="pw" type="password" placeholder="hasło" aria-label="Hasło" autofocus>
+      <button id="go" type="submit" aria-label="Otwórz">&rarr;</button>
+    </form>
+    <p class="hint" id="hint" hidden></p>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+</section>
+
+<main id="letter" hidden></main>
+
+<script src="data.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+
+async function decrypt(data, pw) {
+  const all = unb64u(data);
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: all.slice(0, 16), iterations: 300000, hash: 'SHA-256' },
+    base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(16, 28) }, key, all.slice(28));
+  return new TextDecoder().decode(pt);
+}
+
+function render(html) {
+  $('lock').hidden = true;
+  const l = $('letter');
+  l.innerHTML = html;
+  [...l.children].forEach((el, i) => el.style.animationDelay = (i * 140) + 'ms');
+  l.hidden = false;
+  window.scrollTo(0, 0);
+  enhance(l);
+  const cfg = l.querySelector('[data-away], [data-console]');
+  if (cfg && cfg.dataset.console) console.log('%c' + cfg.dataset.console, 'font: italic 15px Georgia, serif; color: #8a3324');
+  if (cfg && cfg.dataset.track) { track = cfg.dataset; ping('otworzyła list', 'envelope_with_arrow'); }
+  if (cfg && cfg.dataset.away) {
+    const t = document.title;
+    document.addEventListener('visibilitychange', () => { document.title = document.hidden ? cfg.dataset.away : t; });
+  }
+}
+
+/* ---------- powiadomienia o postępach (kanał ukryty w zaszyfrowanej treści) ---------- */
+let track = null;
+function device() {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac OS/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'nieznane';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /CriOS|Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'przeglądarka';
+  return `${os}, ${br}`;
+}
+// przybliżona lokalizacja po IP (geojs.io), pobierana raz; gdy usługa nie odpowie, powiadomienie idzie bez niej
+let geo = null;
+function where() {
+  if (!geo) {
+    const ctl = new AbortController();
+    setTimeout(() => ctl.abort(), 3000);
+    geo = fetch('https://get.geojs.io/v1/ip/geo.json', { signal: ctl.signal })
+      .then(r => r.json())
+      .catch(() => null);
+  }
+  return geo.then(g => g
+    ? { place: `${[g.city, g.country].filter(Boolean).join(', ')} · ${g.organization_name || '?'}`, ip: g.ip }
+    : { place: 'lokalizacja nieznana', ip: '?' });
+}
+const now = () => new Date().toLocaleString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+// Błędne hasła: osobny, jawny kanał (bez IP i bez wpisanego tekstu), bo ten kod jest publiczny.
+const FAIL_TOPIC = 'ngu-62deb4a6dbe59201e0';
+async function failPing(n) {
+  if (window.PREVIEW_HTML != null) return;
+  const { place } = await where();
+  fetch(`https://ntfy.sh/${FAIL_TOPIC}?title=${encodeURIComponent(`Błędne hasło (próba ${n})`)}&tags=x`,
+    { method: 'POST', body: `${now()} · ${device()}\n${place}` }).catch(() => {});
+}
+async function ping(what, tag) {
+  if (!track || window.PREVIEW_HTML != null) return;
+  const { place, ip } = await where();
+  fetch(`https://ntfy.sh/${encodeURIComponent(track.track)}?title=${encodeURIComponent((track.who || 'Ona') + ' ' + what)}&tags=${tag}`,
+    { method: 'POST', body: `${now()} · ${device()}\n${place}\nIP: ${ip}` }).catch(() => {});
+}
+
+/* ---------- zagadki ---------- */
+const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ł/g, 'l').replace(/[^a-z0-9]/g, '');
+
+function enhance(root) {
+  root.querySelectorAll('.sealed, template[data-answer]').forEach(makeLock);
+  root.querySelectorAll('.morse').forEach(playMorse);
+  root.querySelectorAll('.picker').forEach(initPicker);
+  root.querySelectorAll('.cat').forEach(initCat);
+  root.querySelectorAll('.mug').forEach(initMug);
+}
+
+/* ---------- kot ASCII: mruga i macha ogonem ---------- */
+const CAT = [
+  '      /\\_____/\\',
+  '     /  o   o  \\',
+  '    ( ==  ^  == )',
+  '     )         (      )',
+  '    (           )    (',
+  '   ( (  )   (  ) )   )',
+  '  (__(__)___(__)__)_/',
+];
+const CAT_TAIL_B = { 3: '     )         (    (', 4: '    (           )    )' };
+function catFrame(tailB, closed) {
+  return CAT.map((line, y) => {
+    const l = tailB && CAT_TAIL_B[y] ? CAT_TAIL_B[y] : line;
+    return [...l].map((ch, x) => {
+      const esc = ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '&' ? '&amp;' : ch;
+      if (y === 1 && (x === 8 || x === 12)) return `<span class="e">${closed ? '-' : 'o'}</span>`;
+      if (y === 2 && x === 10) return `<span class="n">${esc}</span>`;
+      return esc;
+    }).join('');
+  }).join('\n');
+}
+/* ---------- kubek ASCII: para nad nim delikatnie się wije ---------- */
+// ręcznie robiony kubek: nierówny brzeg, szkliwo spływające kroplami, nakrapiana glina, krzywe ucho
+const MUG = [
+  '      )   (',
+  '     (   ) )',
+  '   __.--~~-.__',
+  " .'  ~  ~ ~   `.",
+  " |'-..__.-~-._.'|_",
+  " |   \\/  \\_/    | `.",
+  '(    .  :  .    )  |',
+  " |  :  .   : .  | .'",
+  " (   .   .  :   )'",
+  '  \\_ .  :  . __/',
+  "    `--.__.-'",
+];
+function mugFrame(flip) {
+  return MUG.map((line, y) => {
+    if (y < 2) return `<span class="st">${flip ? line.replace(/[()]/g, c => c === '(' ? ')' : '(') : line}</span>`;
+    return [...line].map((ch, x) => {
+      const inside = y === 3 ? x >= 3 && x <= 13 : x >= 2 && x <= 15;
+      if (inside && y >= 3 && y <= 5 && ch !== ' ') return `<span class="gl">${ch}</span>`;
+      if (inside && y >= 6 && y <= 9 && '.:'.includes(ch)) return `<span class="sp">${ch}</span>`;
+      return ch;
+    }).join('');
+  }).join('\n');
+}
+function initMug(el) {
+  const pre = document.createElement('pre');
+  pre.setAttribute('aria-hidden', 'true');
+  el.replaceChildren(pre);
+  let flip = false;
+  pre.innerHTML = mugFrame(flip);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  (function steam() {
+    if (!el.isConnected) return;
+    flip = !flip; pre.innerHTML = mugFrame(flip);
+    setTimeout(steam, 700 + Math.random() * 500);
+  })();
+}
+
+function initCat(el) {
+  const pre = document.createElement('pre');
+  pre.setAttribute('aria-hidden', 'true');
+  el.replaceChildren(pre);
+  let tail = false, closed = false;
+  const draw = () => { pre.innerHTML = catFrame(tail, closed); };
+  draw();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  (function wag() {
+    if (!el.isConnected) return;
+    tail = !tail; draw();
+    setTimeout(wag, 900 + Math.random() * 1400);
+  })();
+  (function blink() {
+    if (!el.isConnected) return;
+    closed = true; draw();
+    setTimeout(() => { closed = false; draw(); }, 160);
+    if (Math.random() < .3) setTimeout(() => { closed = true; draw(); setTimeout(() => { closed = false; draw(); }, 140); }, 340);
+    setTimeout(blink, 2600 + Math.random() * 3800);
+  })();
+}
+
+/* ---------- wybór dnia z następnego tygodnia, wysyłany jako powiadomienie ntfy ---------- */
+const DAY = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const DAY_ON = ['w niedzielę', 'w poniedziałek', 'we wtorek', 'w środę', 'w czwartek', 'w piątek', 'w sobotę'];
+const MONTH = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+
+function initPicker(el) {
+  const now = new Date();
+  const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 - (now.getDay() + 6) % 7);
+  const days = [...Array(7)].map((_, i) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i));
+  const label = d => `${d.getDate()} ${MONTH[d.getMonth()]}`;
+  el.innerHTML = '<div class="days" role="radiogroup" aria-label="Dzień">' +
+    days.map((d, i) => `<button type="button" role="radio" aria-checked="false" data-i="${i}"><span>${DAY[d.getDay()]}</span><span class="d">${label(d)}</span></button>`).join('') +
+    '</div><input class="note" maxlength="200" placeholder="Godzina?" aria-label="Godzina">' +
+    '<button type="button" class="send" disabled>Wyślij</button><p class="msg" aria-live="polite"></p>';
+  const btns = [...el.querySelectorAll('.days button')], send = el.querySelector('.send'), msg = el.querySelector('.msg');
+  let pick = null;
+  btns.forEach(b => b.addEventListener('click', () => {
+    btns.forEach(x => x.setAttribute('aria-checked', x === b));
+    pick = days[+b.dataset.i];
+    send.disabled = false;
+  }));
+  send.addEventListener('click', async () => {
+    if (!pick) return;
+    const note = el.querySelector('.note').value.trim();
+    const text = `${el.dataset.who || 'Ona'} wybrała: ${DAY[pick.getDay()]}, ${label(pick)} ${pick.getFullYear()}` + (note ? `\n„${note}”` : '');
+    send.disabled = true; msg.textContent = '';
+    try {
+      if (window.PREVIEW_HTML == null) {
+        const r = await fetch(`https://ntfy.sh/${encodeURIComponent(el.dataset.ntfy)}?title=${encodeURIComponent('Pracownia ceramiki')}&tags=calendar`, { method: 'POST', body: text });
+        if (!r.ok) throw new Error(r.status);
+      }
+      // pytanie nad listą dni ("No to kiedy?") znika, zostaje tylko podziękowanie
+      const ask = el.previousElementSibling;
+      if (ask && ask.tagName === 'P') ask.remove();
+      const done = document.createElement('p');
+      done.className = 'done';
+      done.textContent = el.dataset.done || `Zapisane. Do zobaczenia ${DAY_ON[pick.getDay()]}, ${label(pick)}.`;
+      el.innerHTML = done.outerHTML +
+        (window.PREVIEW_HTML != null ? '<p class="msg">(podgląd: nic nie zostało wysłane)</p>' : '');
+    } catch {
+      msg.textContent = 'Nie udało się wysłać. Spróbuj jeszcze raz.';
+      send.disabled = false;
+    }
+  });
+}
+
+function makeLock(el) {
+  const form = document.createElement('form');
+  form.className = 'seal';
+  form.innerHTML = '<input type="text" placeholder="odpowiedź" aria-label="Odpowiedź" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+    '<button type="submit" aria-label="Sprawdź">&rarr;</button><p class="msg" aria-live="polite"></p><p class="hint" hidden></p>';
+  const input = form.querySelector('input'), msg = form.querySelector('.msg'), hint = form.querySelector('.hint');
+  el.replaceWith(form);
+  let tries = 0, busy = false;
+  input.addEventListener('input', () => { input.classList.remove('bad'); msg.textContent = ''; });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = norm(input.value);
+    if (!v || busy) return;
+    busy = true;
+    let frag = null;
+    if (el.tagName === 'TEMPLATE') {
+      if (v === norm(el.dataset.answer)) frag = el.content.cloneNode(true);
+    } else {
+      try { const t = document.createElement('template'); t.innerHTML = await decrypt(el.dataset.c, v); frag = t.content; } catch {}
+    }
+    busy = false;
+    if (!frag) {
+      tries++;
+      void input.offsetWidth; input.classList.add('bad');
+      msg.textContent = 'Nie tym razem.';
+      if (tries >= 3 && el.dataset.hint) { hint.textContent = el.dataset.hint; hint.hidden = false; }
+      return;
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'opened';
+    wrap.append(frag);
+    [...wrap.children].forEach((c, i) => c.style.animationDelay = (i * 160) + 'ms');
+    form.replaceWith(wrap);
+    enhance(wrap);
+    ping('rozwiązała zagadkę', 'white_check_mark');
+    const top = wrap.getBoundingClientRect().top;
+    if (top > innerHeight * .6) window.scrollBy({ top: top - innerHeight * .3, behavior: 'smooth' });
+  });
+}
+
+const MORSE = { a: '.-', b: '-...', c: '-.-.', d: '-..', e: '.', f: '..-.', g: '--.', h: '....', i: '..', j: '.---', k: '-.-', l: '.-..', m: '--',
+  n: '-.', o: '---', p: '.--.', q: '--.-', r: '.-.', s: '...', t: '-', u: '..-', v: '...-', w: '.--', x: '-..-', y: '-.--', z: '--..',
+  0: '-----', 1: '.----', 2: '..---', 3: '...--', 4: '....-', 5: '.....', 6: '-....', 7: '--...', 8: '---..', 9: '----.' };
+
+function playMorse(el) {
+  const pattern = el.dataset.morse || [...norm(el.dataset.word)].map(c => MORSE[c] || '').join(' ');
+  if (!el.classList.contains('blink')) {
+    // zapis tekstowy: kropki i kreski, litery rozdzielone odstępem
+    const letters = pattern.trim().split(/\s+/).map(l => l.replace(/\./g, '·').replace(/-/g, '−'));
+    el.innerHTML = letters.map(l => `<span>${l}</span>`).join(" ");
+    el.classList.add('written');
+    return;
+  }
+  const U = 260, seq = [];
+  for (const ch of pattern) {
+    if (ch === '.') seq.push([1, U], [0, U]);
+    else if (ch === '-') seq.push([1, 3 * U], [0, U]);
+    else if (ch === ' ') seq.push([0, 2 * U]);
+  }
+  if (!seq.length) return;
+  seq.push([0, 9 * U]);
+  let i = 0;
+  (function step() {
+    if (!el.isConnected) return;
+    const [on, d] = seq[i++ % seq.length];
+    el.classList.toggle('on', !!on);
+    setTimeout(step, d);
+  })();
+}
+
+/* niewidzialny atrament: pojawia się po zaznaczeniu i już zostaje */
+document.addEventListener('selectionchange', () => {
+  const s = getSelection();
+  if (!s || s.isCollapsed) return;
+  document.querySelectorAll('.ink:not(.seen)').forEach(el => { if (s.containsNode(el, true)) el.classList.add('seen'); });
+});
+
+let busy = false, failCount = 0;
+$('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('pw').value;
+  if (!pw || busy) return;
+  busy = true; $('msg').textContent = ''; $('pw').classList.remove('bad');
+  try {
+    const html = await decrypt(window.WISHES.d, pw);
+    $('pw').blur();
+    $('lock').classList.add('out');
+    setTimeout(() => render(html), 700);
+  } catch {
+    void $('pw').offsetWidth; $('pw').classList.add('bad');
+    $('msg').textContent = 'Niepoprawne hasło.';
+    failPing(++failCount);
+    $('pw').select();
+  }
+  busy = false;
+});
+$('pw').addEventListener('input', () => { $('pw').classList.remove('bad'); $('msg').textContent = ''; });
+
+if (window.PREVIEW_HTML != null) {
+  render(window.PREVIEW_HTML);
+} else {
+  console.log('%cHasła tu nie ma. Wszystko, co ważne, jest zaszyfrowane.\nAle dobrze kombinujesz.', 'font: italic 14px Georgia, serif; color: #8b8478');
+  if (!window.WISHES) {
+    $('msg').textContent = 'List nie został jeszcze opublikowany.';
+  } else if (window.WISHES.h) {
+    $('hint').textContent = window.WISHES.h; $('hint').hidden = false;
+  }
+}
+</script>
+</body>
+</html>
