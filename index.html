@@ -348,16 +348,16 @@ function initPicker(el) {
 
 /* ---------- pytanie z odpowiedzią tak/nie, wysyłaną dopiero po kliknięciu ---------- */
 function initMore(el) {
-  const { ntfy, yes, no, doneYes, doneNo } = el.dataset;
+  const { send, yes, no, doneYes, doneNo } = el.dataset;
   el.innerHTML = '<div class="row"><button type="button" class="send"></button><button type="button" class="send"></button></div>' +
     '<p class="msg" aria-live="polite"></p>';
   const [y, n] = el.querySelectorAll('button'), msg = el.querySelector('.msg');
   y.textContent = yes; n.textContent = no;
-  const answer = async (label, thanks) => {
+  const answer = async (value, thanks) => {
     y.disabled = n.disabled = true; msg.textContent = '';
     try {
       if (window.PREVIEW_HTML == null) {
-        const r = await fetch(`https://ntfy.sh/${encodeURIComponent(ntfy)}?title=${encodeURIComponent('do you want to hear more?')}&tags=envelope`, { method: 'POST', body: label });
+        const r = await fetch(send, { method: 'POST', body: value });
         if (!r.ok) throw new Error(r.status);
       }
       const done = document.createElement('p');
@@ -368,8 +368,8 @@ function initMore(el) {
       y.disabled = n.disabled = false;
     }
   };
-  y.addEventListener('click', () => answer(yes, doneYes));
-  n.addEventListener('click', () => answer(no, doneNo));
+  y.addEventListener('click', () => answer('yes', doneYes));
+  n.addEventListener('click', () => answer('no', doneNo));
 }
 
 function makeLock(el) {
